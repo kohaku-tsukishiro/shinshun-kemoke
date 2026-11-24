@@ -1851,6 +1851,13 @@ header h1.app-title {
 .venue-map .space-hit.is-plan.prio-mid  { stroke: #C98A00; stroke-width: 2; }
 .venue-map .space-hit.is-plan.prio-low  { stroke: #607D8B; stroke-width: 2; }
 .venue-map .space-hit.is-plan.prio-dim  { fill-opacity: 0.12; stroke-opacity: 0.25; }
+/* 道順（前のサークル → 次のサークル）。SVGのviewBox単位で描くので拡大しても地図に追従する */
+.venue-map .route-path-layer { pointer-events: none; }
+.venue-map .rp-case { fill: none; stroke: #fff; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
+.venue-map .rp-line { fill: none; stroke: #F26B1D; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.venue-map .rp-head { fill: #F26B1D; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+.venue-map .rp-start { fill: #fff; stroke: #F26B1D; stroke-width: 3; }
+
 .venue-map .space-hit.space-highlight { stroke: #C9473A; stroke-width: 2.5; vector-effect: non-scaling-stroke; animation: venuePulse 0.6s ease-in-out 4; }
 @keyframes venuePulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.15; } }
 #img-zoom-map .venue-map { height: 100%; border-radius: 0; pointer-events: none; }   /* 詳細ビューの複製は見るだけ（操作不可） */
@@ -3878,6 +3885,8 @@ const PRIO_LABEL = { high: '高', mid: '中', low: '低' };
 const PRIO_HINT  = { high: '絶対行く', mid: '余裕があれば', low: '売り切れでもよい' };
 // 優先度での絞り込み（行く順番リストと会場マップで共通）。'all' は絞り込みなし
 let priorityFilter = 'all';
+// 最後に「済み」にしたサークル。道順の出発点（現在地の代わり）に使う
+let lastDoneId = localStorage.getItem('skk_lastdone') || '';
 let currentBlockFilter = 'ALL';
 let selectedMapBlock = null;
 let openMemos = {};
@@ -3886,6 +3895,7 @@ function save() {
   localStorage.setItem('skk_memos', JSON.stringify(memos));
   localStorage.setItem('skk_status', JSON.stringify(status));
   localStorage.setItem('skk_priority', JSON.stringify(priority));
+  localStorage.setItem('skk_lastdone', lastDoneId || '');
 }
 
 // =====================
@@ -4183,6 +4193,304 @@ function nearestVenueSpace(svg, clientX, clientY, maxPx) {
 }
 initVenueMap();
 
+// =====================
+// 道順（前に買ったサークル → 次に行くサークル）
+// =====================
+// 現在地は測位できないので「最後に済みにしたサークルの前」を出発点とみなす（1件も済みが無ければ入口）。
+// 会場マップSVGの机・壁・柱を通れない場所として格子に落とし、通路だけを通る最短経路を求める。
+// 会場図が変わっても、#architecture / #roomLabels / .table-outline / .space-hit の構造が同じなら自動で追従する。
+const WF_CELL = 4;         // 経路探索の格子の細かさ（viewBox単位）
+const WF_PAD = 3;          // 机・壁からこれだけ離れて歩く
+const WF_SELLER_MAX = 45;  // 机の片側がこの距離以内でふさがっていれば、そちらを売り手側（通れない）とみなす
+const WF_GAP_MAX = 30;     // 同じ列の売り手側どうしの切れ目がこれ以下なら、通り抜けできないものとして埋める
+const WF_STAND = 12;       // 机の手前、立ち位置までの距離
+const WF_TABLE_METERS = 1.8;   // 机1本（2スペース分）の長さ。距離の目安の換算に使う
+let wayfinder = null;
+
+function wfRectOf(el) {
+  const n = k => parseFloat(el.getAttribute(k)) || 0;
+  return { x: n('x'), y: n('y'), w: n('width'), h: n('height') };
+}
+// M/L/H/V/Z（絶対座標）だけの path を折れ線の配列にする。それ以外の命令を含む場合は null
+function wfParsePath(d) {
+  const toks = String(d || '').match(/[a-zA-Z]|-?\d*\.?\d+/g) || [];
+  const subs = [];
+  let cur = null, x = 0, y = 0, cmd = '', i = 0;
+  while (i < toks.length) {
+    if (/[a-zA-Z]/.test(toks[i])) { cmd = toks[i++]; if (cmd === 'Z') continue; }
+    if (cmd === 'M' || cmd === 'L') {
+      x = +toks[i++]; y = +toks[i++];
+      if (cmd === 'M') { cur = []; subs.push(cur); cmd = 'L'; }
+    } else if (cmd === 'H') { x = +toks[i++]; }
+    else if (cmd === 'V') { y = +toks[i++]; }
+    else return null;
+    if (!cur || isNaN(x) || isNaN(y)) return null;
+    cur.push([x, y]);
+  }
+  return subs;
+}
+function wfPointInPoly(poly, x, y) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function wfBlockedAt(wf, x, y) {
+  const c = Math.floor(x / WF_CELL), r = Math.floor(y / WF_CELL);
+  if (c < 0 || r < 0 || c >= wf.cols || r >= wf.rows) return true;
+  return wf.blocked[r * wf.cols + c] === 1;
+}
+function wfFillRect(wf, rc, pad) {
+  const c0 = Math.max(0, Math.ceil((rc.x - pad) / WF_CELL - 0.5)), c1 = Math.min(wf.cols - 1, Math.floor((rc.x + rc.w + pad) / WF_CELL - 0.5));
+  const r0 = Math.max(0, Math.ceil((rc.y - pad) / WF_CELL - 0.5)), r1 = Math.min(wf.rows - 1, Math.floor((rc.y + rc.h + pad) / WF_CELL - 0.5));
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) wf.blocked[r * wf.cols + c] = 1;
+}
+// (x, y) に最も近い、通れる格子のインデックス（見つからなければ -1）
+function wfNearestFree(wf, x, y) {
+  const c0 = Math.min(wf.cols - 1, Math.max(0, Math.floor(x / WF_CELL))), r0 = Math.min(wf.rows - 1, Math.max(0, Math.floor(y / WF_CELL)));
+  let best = -1, bestD = Infinity;
+  for (let rad = 0; rad <= 25; rad++) {
+    for (let r = r0 - rad; r <= r0 + rad; r++) {
+      if (r < 0 || r >= wf.rows) continue;
+      for (let c = c0 - rad; c <= c0 + rad; c++) {
+        if (c < 0 || c >= wf.cols) continue;
+        if (Math.max(Math.abs(r - r0), Math.abs(c - c0)) !== rad) continue;
+        if (wf.blocked[r * wf.cols + c]) continue;
+        const dx = (c + 0.5) * WF_CELL - x, dy = (r + 0.5) * WF_CELL - y, d = dx * dx + dy * dy;
+        if (d < bestD) { bestD = d; best = r * wf.cols + c; }
+      }
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+
+function buildWayfinder(svg) {
+  if (!svg) return null;
+  const vb = (svg.getAttribute('viewBox') || '0 0 2048 682').split(/\s+/).map(Number);
+  const VW = vb[2], VH = vb[3];
+  const wf = { cols: Math.ceil(VW / WF_CELL), rows: Math.ceil(VH / WF_CELL), stand: {}, entrance: null, cache: {}, metersPerUnit: 0 };
+  wf.blocked = new Uint8Array(wf.cols * wf.rows);
+
+  const tableEls = Array.from(svg.querySelectorAll('.table-outline'));
+  const tables = tableEls.map(wfRectOf);
+  if (!tables.length) return null;
+  const archRects = Array.from(svg.querySelectorAll('#architecture rect')).map(wfRectOf);
+  const otherRects = Array.from(svg.querySelectorAll('#roomLabels rect')).map(wfRectOf);
+  const polys = [];
+  let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+  const grow = (x, y) => { bx0 = Math.min(bx0, x); by0 = Math.min(by0, y); bx1 = Math.max(bx1, x); by1 = Math.max(by1, y); };
+  svg.querySelectorAll('#architecture path').forEach(p => {
+    const subs = wfParsePath(p.getAttribute('d'));
+    if (!subs) return;
+    subs.forEach(s => s.forEach(pt => grow(pt[0], pt[1])));
+    const fill = p.getAttribute('fill');
+    if (fill && fill !== 'none') subs.forEach(s => { if (s.length >= 3) polys.push(s); });
+  });
+  archRects.forEach(r => { grow(r.x, r.y); grow(r.x + r.w, r.y + r.h); });
+  if (!isFinite(bx0)) { bx0 = 0; by0 = 0; bx1 = VW; by1 = VH; }
+
+  // 1) 建物の外・壁・柱・机・島以外の設備を「通れない」にする
+  for (let r = 0; r < wf.rows; r++) for (let c = 0; c < wf.cols; c++) {
+    const x = (c + 0.5) * WF_CELL, y = (r + 0.5) * WF_CELL;
+    if (x < bx0 || x > bx1 || y < by0 || y > by1) wf.blocked[r * wf.cols + c] = 1;
+  }
+  polys.forEach(poly => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    poly.forEach(p => { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); });
+    const c0 = Math.max(0, Math.floor(x0 / WF_CELL)), c1 = Math.min(wf.cols - 1, Math.floor(x1 / WF_CELL));
+    const r0 = Math.max(0, Math.floor(y0 / WF_CELL)), r1 = Math.min(wf.rows - 1, Math.floor(y1 / WF_CELL));
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      if (wfPointInPoly(poly, (c + 0.5) * WF_CELL, (r + 0.5) * WF_CELL)) wf.blocked[r * wf.cols + c] = 1;
+    }
+  });
+  archRects.concat(otherRects, tables).forEach(rc => wfFillRect(wf, rc, WF_PAD));
+
+  // 2) 机ごとに表（通路側）と裏（売り手側）を決める。長辺から外へ進み、先にふさがる側が裏
+  const zones = [];
+  const frontSign = tables.map(t => {
+    const horiz = t.w >= t.h, cx = t.x + t.w / 2, cy = t.y + t.h / 2;
+    const probe = sign => {
+      for (let d = WF_PAD + WF_CELL; d <= 200; d++) {
+        const px = horiz ? cx : (sign > 0 ? t.x + t.w + d : t.x - d);
+        const py = horiz ? (sign > 0 ? t.y + t.h + d : t.y - d) : cy;
+        if (wfBlockedAt(wf, px, py)) return d;
+      }
+      return 999;
+    };
+    const dn = probe(-1), dp = probe(1);
+    const back = dn <= dp ? -1 : 1, dBack = Math.min(dn, dp);
+    if (dBack <= WF_SELLER_MAX) {
+      zones.push(horiz
+        ? { horiz, x: t.x, w: t.w, y: back < 0 ? t.y - dBack : t.y + t.h, h: dBack }
+        : { horiz, y: t.y, h: t.h, x: back < 0 ? t.x - dBack : t.x + t.w, w: dBack });
+    }
+    return -back;
+  });
+  // 3) 売り手側の切れ目（島の途中の隙間など）を埋めて、島の中を通り抜けないようにする
+  const fillers = [];
+  for (let i = 0; i < zones.length; i++) for (let j = i + 1; j < zones.length; j++) {
+    const a = zones[i], b = zones[j];
+    if (a.horiz !== b.horiz) continue;
+    if (a.horiz) {
+      if (Math.abs(a.y - b.y) > 3 || Math.abs(a.h - b.h) > 3) continue;
+      const s = Math.min(a.x + a.w, b.x + b.w), e = Math.max(a.x, b.x);
+      if (e - s > 0 && e - s <= WF_GAP_MAX) fillers.push({ x: s, w: e - s, y: a.y, h: a.h });
+    } else {
+      if (Math.abs(a.x - b.x) > 3 || Math.abs(a.w - b.w) > 3) continue;
+      const s = Math.min(a.y + a.h, b.y + b.h), e = Math.max(a.y, b.y);
+      if (e - s > 0 && e - s <= WF_GAP_MAX) fillers.push({ y: s, h: e - s, x: a.x, w: a.w });
+    }
+  }
+  zones.concat(fillers).forEach(rc => wfFillRect(wf, rc, WF_PAD));
+
+  // 4) スペースごとの立ち位置（机の通路側の正面）と、矢印の先端（机の縁）
+  const tableIndex = new Map(tableEls.map((el, i) => [el, i]));
+  svg.querySelectorAll('.space-hit[data-code]').forEach(el => {
+    const id = codeToId(el.getAttribute('data-code'));
+    const out = el.parentNode && el.parentNode.querySelector ? el.parentNode.querySelector('.table-outline') : null;
+    if (!id || !tableIndex.has(out)) return;
+    const ti = tableIndex.get(out), t = tables[ti], f = frontSign[ti], s = wfRectOf(el);
+    if (t.w >= t.h) {
+      const x = s.x + s.w / 2, edge = f > 0 ? t.y + t.h : t.y;
+      wf.stand[id] = { p: [x, edge + f * WF_STAND], tip: [x, edge + f * 2] };
+    } else {
+      const y = s.y + s.h / 2, edge = f > 0 ? t.x + t.w : t.x;
+      wf.stand[id] = { p: [edge + f * WF_STAND, y], tip: [edge + f * 2, y] };
+    }
+  });
+
+  // 5) 入口（「入口」という文字の位置から最も近い通れる場所）
+  const ent = Array.from(svg.querySelectorAll('text')).find(t => t.textContent.trim() === '入口');
+  if (ent) {
+    const i = wfNearestFree(wf, parseFloat(ent.getAttribute('x')) || 0, parseFloat(ent.getAttribute('y')) || 0);
+    if (i >= 0) wf.entrance = [(i % wf.cols + 0.5) * WF_CELL, (Math.floor(i / wf.cols) + 0.5) * WF_CELL];
+  }
+
+  // 6) 距離の換算（机1本＝2スペース分の長辺を WF_TABLE_METERS とみなす）
+  const longs = tables.map(t => Math.max(t.w, t.h)).sort((a, b) => a - b);
+  const med = longs[Math.floor(longs.length / 2)];
+  if (med > 0) wf.metersPerUnit = WF_TABLE_METERS / med;
+  return wf;
+}
+
+// a → b の経路（viewBox座標の折れ線）と長さ。通れなければ null
+function wfFindPath(wf, a, b) {
+  const cols = wf.cols, rows = wf.rows, blocked = wf.blocked;
+  const s = wfNearestFree(wf, a[0], a[1]), e = wfNearestFree(wf, b[0], b[1]);
+  if (s < 0 || e < 0) return null;
+  const N = cols * rows;
+  const g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+  const ex = e % cols, ey = Math.floor(e / cols);
+  const heur = i => { const dx = Math.abs(i % cols - ex), dy = Math.abs(Math.floor(i / cols) - ey); return Math.max(dx, dy) + 0.41421356 * Math.min(dx, dy); };
+  const hi = [], hf = [];   // 二分ヒープ（f値の小さい順）
+  const push = (i, f) => {
+    let k = hi.length; hi.push(i); hf.push(f);
+    while (k > 0) { const p = (k - 1) >> 1; if (hf[p] <= hf[k]) break; [hi[p], hi[k]] = [hi[k], hi[p]]; [hf[p], hf[k]] = [hf[k], hf[p]]; k = p; }
+  };
+  const pop = () => {
+    const top = hi[0], li = hi.pop(), lf = hf.pop();
+    if (hi.length) {
+      hi[0] = li; hf[0] = lf;
+      let k = 0;
+      for (;;) {
+        const l = 2 * k + 1, r = l + 1; let m = k;
+        if (l < hi.length && hf[l] < hf[m]) m = l;
+        if (r < hi.length && hf[r] < hf[m]) m = r;
+        if (m === k) break;
+        [hi[m], hi[k]] = [hi[k], hi[m]]; [hf[m], hf[k]] = [hf[k], hf[m]]; k = m;
+      }
+    }
+    return top;
+  };
+  g[s] = 0; push(s, heur(s));
+  let found = false;
+  while (hi.length) {
+    const cur = pop();
+    if (closed[cur]) continue;
+    closed[cur] = 1;
+    if (cur === e) { found = true; break; }
+    const cx = cur % cols, cy = Math.floor(cur / cols);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const ni = ny * cols + nx;
+      if (blocked[ni] || closed[ni]) continue;
+      if (dx && dy && (blocked[cy * cols + nx] || blocked[ny * cols + cx])) continue;   // 角をかすめない
+      const ng = g[cur] + (dx && dy ? 1.41421356 : 1);
+      if (ng < g[ni]) { g[ni] = ng; from[ni] = cur; push(ni, ng + heur(ni)); }
+    }
+  }
+  if (!found) return null;
+  const cells = [];
+  for (let i = e; i >= 0; i = from[i]) cells.push([(i % cols + 0.5) * WF_CELL, (Math.floor(i / cols) + 0.5) * WF_CELL]);
+  cells.reverse();
+  if (!wfBlockedAt(wf, a[0], a[1])) cells[0] = a;
+  if (!wfBlockedAt(wf, b[0], b[1])) cells[cells.length - 1] = b;
+  // 見通せる区間をまっすぐにつなぎ直して、格子のギザギザを消す
+  const los = (p, q) => {
+    const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]));
+    for (let k = 1; k < n; k++) { const t = k / n; if (wfBlockedAt(wf, p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)) return false; }
+    return true;
+  };
+  const pts = [cells[0]];
+  let i = 0;
+  while (i < cells.length - 1) {
+    let j = cells.length - 1;
+    while (j > i + 1 && !los(cells[i], cells[j])) j--;
+    pts.push(cells[j]); i = j;
+  }
+  let len = 0;
+  for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+  return { pts, len };
+}
+
+// 次の1区間：{ fromId（入口からなら ''）, toId, pts, meters }。出せないときは null
+function getNextLeg() {
+  const toId = getOrderedPlanCircles()[0];
+  if (!toId) return null;
+  if (!wayfinder) { try { wayfinder = buildWayfinder(getVenueSvg()); } catch (e) { wayfinder = null; } }
+  const wf = wayfinder;
+  if (!wf || !wf.stand[toId]) return null;
+  const fromId = (lastDoneId && status[lastDoneId] === 'done' && wf.stand[lastDoneId]) ? lastDoneId : '';
+  const src = fromId ? wf.stand[fromId].p : wf.entrance;
+  if (!src) return null;
+  const key = (fromId || '@') + '>' + toId;
+  if (!(key in wf.cache)) {
+    const path = wfFindPath(wf, src, wf.stand[toId].p);
+    wf.cache[key] = path ? { fromId, toId, pts: path.pts.concat([wf.stand[toId].tip]), meters: path.len * wf.metersPerUnit } : null;
+  }
+  return wf.cache[key];
+}
+// 道順の距離の目安（5m刻み）
+function legDistanceText(leg) {
+  if (!leg || !(leg.meters > 0)) return '';
+  const from = leg.fromId ? leg.fromId + 'から' : '入口から';
+  return leg.meters < 5 ? from + 'すぐ近く' : from + '約' + (Math.round(leg.meters / 5) * 5) + 'm（目安）';
+}
+// 会場マップSVG（通常表示・詳細ビューの複製のどちらでも）に道順の線を描く
+function renderRoutePath(svg, leg) {
+  if (!svg) return;
+  let layer = svg.querySelector('.route-path-layer');
+  if (!layer) {
+    layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    layer.setAttribute('class', 'route-path-layer');
+    svg.appendChild(layer);
+  }
+  if (!leg || leg.pts.length < 2) { layer.innerHTML = ''; return; }
+  const f = n => n.toFixed(1);
+  const pts = leg.pts, tip = pts[pts.length - 1], base = pts[pts.length - 2];
+  const d = pts.slice(0, -1).map((p, i) => (i ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1])).join('');
+  const L = Math.hypot(tip[0] - base[0], tip[1] - base[1]) || 1;
+  const ux = (tip[0] - base[0]) / L, uy = (tip[1] - base[1]) / L, hw = 7;
+  const head = `${f(tip[0])},${f(tip[1])} ${f(base[0] - uy * hw)},${f(base[1] + ux * hw)} ${f(base[0] + uy * hw)},${f(base[1] - ux * hw)}`;
+  layer.innerHTML = `<path class="rp-case" d="${d}"/><path class="rp-line" d="${d}"/>`
+    + `<polygon class="rp-head" points="${head}"/><circle class="rp-start" cx="${f(pts[0][0])}" cy="${f(pts[0][1])}" r="6"/>`;
+}
+
 function buildBlockMap() {
   const bmap = {};
   CIRCLES.forEach(c => {
@@ -4431,6 +4739,7 @@ function renderVenueMapState(svg) {
 function renderMapPins() {
   renderPrioFilterBars();
   renderVenueMapState();
+  renderRoutePath(getVenueSvg(), getNextLeg());
   const ann = getRouteAnnotations();
   const anno = document.getElementById('official-map-anno');
   buildMapAnnotations(anno, ann.items, ann.items.length > MAP_LABEL_LIMIT ? MAP_LABEL_LIMIT : 0);
@@ -4609,7 +4918,8 @@ function renderNextCard(ann) {
   let cardHtml = '', infoHtml = '';
   if (c) {
     const name = escapeHTML(c.name), cid = escapeHTML(c.id);
-    const prog = `残り ${ann.planCount}件` + (ann.doneCount ? ` ・ 済み ${ann.doneCount}件` : '');
+    const dist = legDistanceText(getNextLeg());
+    const prog = `残り ${ann.planCount}件` + (ann.doneCount ? ` ・ 済み ${ann.doneCount}件` : '') + (dist ? ` ・ ${dist}` : '');
     cardHtml = `<div class="next-card-main"><span class="next-tag">次に行く</span><span class="next-num">1</span><span class="next-id">${cid}</span><span class="next-name">${name}</span></div>`
       + `<div class="next-card-sub">${prog}</div><span class="next-card-cta">地図で見る <span aria-hidden="true">›</span></span>`;
     infoHtml = `<div class="zni-tag">次に行く</div><div class="zni-main"><span class="next-num">1</span><span class="zni-id">${cid}</span><span class="zni-name">${name}</span></div><div class="zni-sub">${prog}</div>`;
@@ -4662,6 +4972,7 @@ function setStatus(id, newSt) {
   } else {
     status[id] = newSt;
   }
+  if (status[id] === 'done') lastDoneId = id;   // 道順の出発点を更新
   save();
   updateCounts();
   updateCardStatus(id);
@@ -6975,6 +7286,7 @@ function syncZoomPins() {
       dst.appendChild(clone);
     }
     renderVenueMapState(clone);
+    renderRoutePath(clone, getNextLeg());
   }
   const layer = document.getElementById('img-zoom-anno');
   if (layer) buildMapAnnotations(layer, getRouteAnnotations().items);
