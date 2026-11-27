@@ -278,6 +278,30 @@ header h1.app-title {
   color: var(--yellow);
   border-bottom-color: var(--yellow);
 }
+/* 使う順を矢印でつなぐ：配置図 ▶ 行く順番 ▶ 精算（▶ の文字は端末によって絵文字になるので三角形を描く） */
+.tab-btn.tab-flow { position: relative; }
+.tab-btn.tab-flow + .tab-btn.tab-flow::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-style: solid;
+  border-width: 5px 0 5px 7px;
+  border-color: transparent transparent transparent rgba(255,255,255,0.55);
+  pointer-events: none;
+}
+/* 流れの外にある検索・設定は、細い線で区切る */
+.tab-btn.tab-flow + .tab-btn:not(.tab-flow) { position: relative; }
+.tab-btn.tab-flow + .tab-btn:not(.tab-flow)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 28%;
+  bottom: 28%;
+  border-left: 1px solid rgba(255,255,255,0.28);
+  pointer-events: none;
+}
 .tab-label-settings { display: none; }
 @media (min-width: 640px) { .tab-label-settings { display: inline; } }
 @media (max-width: 639px) {
@@ -1077,7 +1101,7 @@ header h1.app-title {
 .memo-links { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 0.8rem; }
 .route-links { margin-top: 4px; }
 /* ===== 優先度（高＝赤系／中＝琥珀／低＝グレー。「あとで」の青・「済み」の緑と被らない色にする） ===== */
-:root { --prio-high: #D81B60; --prio-mid: #C98A00; --prio-low: #607D8B; }
+:root { --prio-high: #D81B60; --prio-mid: #7E57C2; --prio-low: #607D8B; --prio-high-bg: #FDE8F0; --prio-mid-bg: #EFE8FB; --prio-low-bg: #EEF2F5; }
 .prio-picker { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; }
 .prio-picker-label { font-size: 0.72rem; font-weight: 800; color: var(--brown-light); margin-right: 2px; }
 .prio-btn { min-width: 44px; height: 32px; padding: 0 12px; border-radius: 16px; border: 2px solid currentColor; background: #fff; font-family: inherit; font-size: 0.82rem; font-weight: 800; cursor: pointer; }
@@ -1096,6 +1120,9 @@ header h1.app-title {
 .prio-chip.prio-mid  { border-color: var(--prio-mid);  color: var(--prio-mid); }
 .prio-chip.prio-low  { border-color: var(--prio-low);  color: var(--prio-low); }
 .prio-chip.active { background: var(--brown); border-color: var(--brown); color: #fff; }
+.prio-chip.prio-high { background: var(--prio-high-bg); }
+.prio-chip.prio-mid  { background: var(--prio-mid-bg); }
+.prio-chip.prio-low  { background: var(--prio-low-bg); }
 .prio-chip.prio-high.active { background: var(--prio-high); border-color: var(--prio-high); color: #fff; }
 .prio-chip.prio-mid.active  { background: var(--prio-mid);  border-color: var(--prio-mid);  color: #fff; }
 .prio-chip.prio-low.active  { background: var(--prio-low);  border-color: var(--prio-low);  color: #fff; }
@@ -1848,7 +1875,7 @@ header h1.app-title {
 .venue-map .space-hit.is-later { fill: #0066FF; fill-opacity: 0.5; stroke: rgba(30,90,160,0.6); stroke-width: 1; }
 .venue-map .space-hit.is-done  { fill: #00C853; fill-opacity: 0.5; stroke: rgba(30,130,75,0.6); stroke-width: 1; }
 .venue-map .space-hit.is-plan.prio-high { stroke: #D81B60; stroke-width: 2; }
-.venue-map .space-hit.is-plan.prio-mid  { stroke: #C98A00; stroke-width: 2; }
+.venue-map .space-hit.is-plan.prio-mid  { stroke: var(--prio-mid); stroke-width: 2; }   /* 中＝紫。行く予定の黄色と混ざらない色にする */
 .venue-map .space-hit.is-plan.prio-low  { stroke: #607D8B; stroke-width: 2; }
 .venue-map .space-hit.is-plan.prio-dim  { fill-opacity: 0.12; stroke-opacity: 0.25; }
 /* 道順（前のサークル → 次のサークル）。SVGのviewBox単位で描くので拡大しても地図に追従する */
@@ -2315,6 +2342,12 @@ header h1.app-title {
   overflow: hidden;
   transition: opacity 0.15s;
 }
+/* 優先度はカード全体の薄い地色で表す（絞り込みチップも同じ色） */
+.route-item.prio-high { background: var(--prio-high-bg); }
+.route-item.prio-mid  { background: var(--prio-mid-bg); }
+.route-item.prio-low  { background: var(--prio-low-bg); }
+.route-tools { display: flex; gap: 6px; margin-bottom: 10px; }
+.route-tools .bulk-btn { flex: 1 1 auto; font-size: 0.7rem; padding: 4px 6px; white-space: nowrap; }
 .route-item.dragging { opacity: 0.4; }
 .route-item.drag-over-before { box-shadow: 0 -3px 0 0 var(--orange), 0 2px 10px var(--shadow); }   /* この項目の前に入る */
 .route-item.drag-over-after  { box-shadow: 0 3px 0 0 var(--orange), 0 2px 10px var(--shadow); }    /* この項目の後ろに入る */
@@ -2398,6 +2431,9 @@ header h1.app-title {
 .route-act-btn.later  { background: #5FA7E0; }
 .route-act-btn.done   { background: var(--green); }
 .route-act-btn.remove { background: var(--brown-light); }
+/* 予定に戻す：行く予定と同じ黄色の地に濃い文字（以前は地色がなく白文字だけで見えにくかった） */
+.route-act-btn.undo   { background: #F3CE6B; color: #4A3500; border: 1px solid #C89135; }
+.route-actions .route-act-btn { width: auto; min-width: 60px; padding: 0 8px; }
 .route-empty {
   text-align: center;
   padding: 40px 20px;
@@ -2589,6 +2625,205 @@ header h1 .unofficial-tag {
 .link-icon::after { content: ""; position: absolute; inset: -6px; }
 .errand-primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* ===== 欲しいものリスト（編集表示）：部品の高さ・角丸・文字サイズ・枠色を1種類に揃える ===== */
+.memo-checklist-area { --rd-h: 40px; --rd-r: 10px; --rd-line: #D5E3EE; --rd-fill: #F3F8FC; }
+
+/* 1品＝白いカード1枚 */
+.memo-checklist-area .cl-item {
+  margin-top: 8px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--rd-line);
+  border-radius: 12px;
+}
+.memo-checklist-area .cl-item.checked { background: #F6FAF8; }
+
+/* 1段目：チェック／品名／削除 */
+.memo-checklist-area .cl-item-main { gap: 8px; padding: 0; }
+.memo-checklist-area .cl-item-main input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
+.memo-checklist-area .cl-text-input {
+  height: var(--rd-h);
+  box-sizing: border-box;
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-r);
+  padding: 0 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.memo-checklist-area .cl-remove {
+  width: 32px; height: 32px; min-height: 0; margin: 0; padding: 0;
+  justify-content: center; border-radius: 8px; color: #B58A8A; font-size: 0.85rem;
+}
+
+/* 2〜3段目：6列グリッド。数量は3列ずつ、単価・依頼者・一部は2列ずつ → 左右の端がそろう */
+.rd-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.rd-cell {
+  height: var(--rd-h);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 4px 0 8px;
+  background: var(--rd-fill);
+  border: 1px solid var(--rd-line);
+  border-radius: var(--rd-r);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--brown-light);
+}
+.rd-span3 { grid-column: span 3; }
+.rd-span2 { grid-column: span 2; }
+.rd-span6 { grid-column: 1 / -1; }
+.memo-checklist-area .cl-bought-row .hint { grid-column: 1 / -1; }
+.rd-lab { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; flex-shrink: 0; }
+
+/* 数量ステッパー：ボタンは白地に青の記号（塗りつぶしの青を減らす） */
+.rd-step { gap: 2px; padding: 0 4px 0 6px; }
+.rd-step .rd-lab { margin-right: auto; font-size: 0.7rem; }
+.rd-step .cl-qty-btn {
+  width: 28px; height: 28px; flex-shrink: 0;
+  background: #fff; color: var(--orange);
+  border: 1px solid var(--rd-line); border-radius: 8px;
+  font-size: 1rem;
+}
+.rd-step .cl-qty-num { min-width: 18px; font-size: 0.92rem; color: var(--brown); }
+
+/* 入力セル：セルの中は枠なしの入力欄 */
+.rd-field { background: #fff; padding-right: 8px; }
+.rd-field input {
+  flex: 1; min-width: 0; width: 100%;
+  border: none; outline: none; background: transparent;
+  font-family: inherit; font-size: 0.86rem; font-weight: 700; color: var(--text);
+  padding: 0; height: 100%;
+}
+.rd-field:focus-within { border-color: var(--orange); }
+.rd-field input::placeholder { color: #9FB3C4; font-weight: 600; font-size: 0.74rem; }
+.cl-item.unpriced .rd-price { border-color: #E8A33C; background: #FFF8EC; color: #9A5B00; }
+.cl-item.unpriced .rd-price input::placeholder { color: #C08A30; }
+
+/* 一部買えた：ふだんは他のセルと同じ見た目、押したときだけ黄色 */
+.rd-grid .cl-part-btn.rd-cell {
+  justify-content: center; padding: 0 4px; min-height: 0;
+  cursor: pointer; color: var(--brown-light); font-size: 0.74rem; font-weight: 700;
+}
+.rd-grid .cl-part-btn.rd-cell.active { background: #FFB300; border-color: #FFB300; color: #3a2a00; }
+
+/* 買えた数の行も同じ幅・同じ部品で */
+.memo-checklist-area .cl-bought-row {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;
+  margin: 6px 0 0; padding: 6px; border-radius: var(--rd-r);
+}
+.memo-checklist-area .cl-bought-row .cl-bought-label { grid-column: 1 / -1; font-size: 0.72rem; }
+.memo-checklist-area .cl-bought-row .cl-qty-group {
+  grid-column: 1 / -1; height: var(--rd-h); box-sizing: border-box;
+  padding: 0 4px 0 8px; gap: 4px; border: 1px solid #E8CF98; border-radius: var(--rd-r);
+}
+.memo-checklist-area .cl-bought-row .cl-qty-label { margin-right: auto; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.memo-checklist-area .cl-bought-row .cl-qty-btn {
+  width: 30px; height: 30px; flex-shrink: 0; background: #fff; color: #8a5a00;
+  border: 1px solid #E8CF98; border-radius: 8px; font-size: 1rem;
+}
+.memo-checklist-area .cl-bought-row .cl-qty-num { min-width: 30px; font-size: 0.86rem; }
+
+/* 追加行も同じ高さ・角丸 */
+.memo-checklist-area .add-checklist-row { gap: 6px; margin-top: 8px; }
+.memo-checklist-area .add-checklist-row input {
+  height: var(--rd-h); box-sizing: border-box; border: 1px solid var(--rd-line);
+  border-radius: var(--rd-r); padding: 0 10px; font-size: 0.86rem;
+}
+.memo-checklist-area .add-checklist-row button {
+  width: var(--rd-h); height: var(--rd-h); min-height: 0; padding: 0; border-radius: var(--rd-r); flex-shrink: 0;
+}
+
+/* 「次に行く」カードは当日用なので、行く順番タブに出した配置図でだけ見せる（配置図タブでは出さない） */
+#tab-map .next-card { display: none; }
+
+/* 配置表の並べ方の切り替え（配置表順／エリア別） */
+.table-mode-seg { display: flex; flex-basis: 100%; border: 1px solid #C9D9E6; border-radius: 10px; overflow: hidden; }
+.table-mode-seg button { flex: 1; min-height: 36px; border: none; background: #fff; color: var(--brown-light); font-family: inherit; font-size: 0.78rem; font-weight: 800; cursor: pointer; }
+.table-mode-seg button + button { border-left: 1px solid #C9D9E6; }
+.table-mode-seg button.active { background: var(--brown); color: #fff; }
+.venue-area-badge { font-weight: 700; margin-left: 4px; }
+#mapNameToggle[hidden] { display: none; }
+/* エリア別：ブロックごとに3列。1マス＝ブース番号／サークル名／サークル主名 */
+.area-block { background: #fff; border: 1.5px solid #C9D9E3; border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+.area-block-header { color: #fff; font-weight: 900; font-size: 0.8rem; padding: 5px 10px; }
+.area-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vcell.area-cell { min-width: 0; min-height: 62px; justify-content: flex-start; gap: 2px; padding: 5px 6px; border-right: 1px solid #E7F0F5; border-bottom: 1px solid #E7F0F5; box-sizing: border-box; }
+.vcell.area-cell:nth-child(3n) { border-right: none; }
+.vcell.area-cell:last-child { border-bottom: 1px solid #E7F0F5; }
+.area-booth { font-size: 0.66rem; font-weight: 800; color: #54718A; line-height: 1.2; display: flex; align-items: center; gap: 2px; }
+.area-name { font-size: 0.76rem; font-weight: 800; color: var(--text); line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.area-rep { font-size: 0.66rem; font-weight: 600; color: var(--brown-light); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vcell.area-cell.is-plan .area-booth, .vcell.area-cell.is-next .area-booth { padding-right: 34px; }
+
+/* ===== 役割ごとの表示：登録用（配置図）／当日用（行く順番）／精算 ===== */
+.plan-total { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #D5E3EE; }
+.plan-total-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 0.76rem; font-weight: 700; color: var(--brown-light); }
+.plan-total-row b { margin-left: auto; font-size: 1rem; font-weight: 900; color: var(--brown); }
+.plan-total-row small { flex-basis: 100%; text-align: right; font-size: 0.68rem; font-weight: 600; }
+.plan-total-row.sub { margin-top: 4px; padding-top: 4px; border-top: 1px dashed #D5E3EE; }
+.plan-total-row.sub b { font-size: 0.86rem; }
+.plan-total-row.over b, .plan-total-row.over small { color: #C62828; }
+.plan-total-note { margin-top: 4px; font-size: 0.68rem; font-weight: 700; color: #9A5B00; text-align: right; }
+
+.route-pay { margin-left: 4px; font-weight: 900; color: var(--brown); }
+.route-buy { padding: 0 12px 12px; }
+.route-edit-link { display: block; width: 100%; margin-top: 8px; padding: 8px 4px; min-height: 36px; background: none; border: none; text-align: right; font-family: inherit; font-size: 0.74rem; font-weight: 700; color: var(--brown-light); cursor: pointer; }
+.buy-list { background: #fff; border: 1px solid #D5E3EE; border-radius: 12px; padding: 4px 10px 10px; }
+.buy-item.cl-item { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 0; border-bottom: 1px solid #E6EEF4; }
+.buy-check { width: 28px; height: 28px; margin: 0; flex-shrink: 0; accent-color: var(--green); }
+.buy-main { flex: 1; min-width: 0; }
+.buy-name { font-size: 0.95rem; font-weight: 800; color: var(--text); overflow-wrap: anywhere; }
+.buy-item.checked .buy-name { color: var(--brown-light); text-decoration: line-through; }
+.buy-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 2px; font-size: 0.74rem; font-weight: 700; color: var(--brown-light); }
+.buy-bit { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.buy-bit.errand { color: #7A5416; }
+.buy-price.cl-price-input { font-size: 0.8rem; font-weight: 800; color: var(--brown); gap: 1px; }
+.buy-price.cl-price-input input { width: 62px; height: 28px; box-sizing: border-box; border: 1px solid transparent; border-bottom: 1px dashed #B9CBDA; border-radius: 4px; padding: 0 2px; background: transparent; font-size: 0.86rem; font-weight: 800; color: var(--brown); }
+.buy-price.cl-price-input input:focus { border: 1px solid var(--orange); background: #fff; }
+.buy-item.unpriced .buy-price.cl-price-input input { border: 1px solid #E8A33C; background: #FFF8EC; }
+.buy-item .cl-part-btn { flex-shrink: 0; min-height: 36px; background: #fff; border: 1px solid #D5E3EE; color: var(--brown-light); }
+.buy-item .cl-part-btn.active { background: #FFB300; border-color: #FFB300; color: #3a2a00; }
+.buy-list .cl-bought-row { margin: 6px 0 6px 38px; flex-direction: column; align-items: stretch; }
+.buy-list .cl-bought-row .cl-qty-group { height: 40px; box-sizing: border-box; padding: 0 4px 0 8px; gap: 4px; border: 1px solid #E8CF98; border-radius: 10px; }
+.buy-list .cl-bought-row .cl-qty-label { margin-right: auto; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.buy-list .cl-bought-row .cl-qty-btn { width: 30px; height: 30px; flex-shrink: 0; background: #fff; color: #8a5a00; border: 1px solid #E8CF98; border-radius: 8px; font-size: 1rem; }
+.buy-list .cl-bought-row .cl-qty-num { min-width: 30px; font-size: 0.86rem; }
+.buy-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 10px 0 2px; font-size: 0.78rem; font-weight: 700; color: var(--brown-light); }
+.buy-total b { margin-left: auto; font-size: 1.25rem; font-weight: 900; color: var(--brown); }
+.buy-total small { flex-basis: 100%; text-align: right; font-size: 0.7rem; font-weight: 600; }
+.buy-total small.warn { color: #9A5B00; font-weight: 700; }
+.buy-list .add-checklist-row { gap: 6px; margin-top: 8px; }
+.buy-list .add-checklist-row input { height: 40px; box-sizing: border-box; border: 1px solid #D5E3EE; border-radius: 10px; padding: 0 10px; font-size: 0.86rem; }
+.buy-list .add-checklist-row button { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 10px; flex-shrink: 0; }
+
+.settle-card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px var(--shadow); padding: 10px 12px; margin-bottom: 8px; }
+.settle-card.unpriced-cleared { outline: 2px solid var(--green); }
+.settle-head { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.settle-title { flex: 1; min-width: 0; }
+.settle-title .name { font-size: 0.95rem; font-weight: 900; color: var(--brown); overflow-wrap: anywhere; }
+.settle-title .sub { font-size: 0.72rem; color: var(--brown-light); }
+.settle-sum { text-align: right; flex-shrink: 0; }
+.settle-sum b { display: block; font-size: 1.05rem; font-weight: 900; color: var(--brown); }
+.settle-sum small { font-size: 0.68rem; font-weight: 600; color: var(--brown-light); }
+.settle-row.cl-item { display: flex; align-items: center; gap: 8px; margin: 0; padding: 7px 0; border-top: 1px solid #E6EEF4; font-size: 0.82rem; }
+.settle-head + .settle-row.cl-item { margin-top: 8px; }
+.settle-mark { width: 20px; text-align: center; flex-shrink: 0; }
+.settle-text { flex: 1; min-width: 0; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.settle-text small { display: block; font-size: 0.68rem; font-weight: 600; color: var(--brown-light); }
+.settle-amt { flex-shrink: 0; font-weight: 800; color: var(--brown); white-space: nowrap; }
+.settle-amt small { font-size: 0.66rem; font-weight: 600; color: var(--brown-light); }
+.settle-row.st-none .settle-amt { color: var(--brown-light); }
+.settle-row.st-partial .settle-mark { color: #C77800; font-weight: 900; }
+
 /* ===== 次に行く場所（next destination）・地図注釈・配置表バッジ ===== */
 .next-card {
   display: grid;
@@ -2726,7 +2961,7 @@ header h1 .unofficial-tag {
 }
 /* 通常表示で11件以上の密集時は未来の番号を一段小さく（次の場所は常に同じ大きさ） */
 .ann-badge.prio-high, .ann-anchor.prio-high { background: #D81B60; }
-.ann-badge.prio-mid,  .ann-anchor.prio-mid  { background: #C98A00; }
+.ann-badge.prio-mid,  .ann-anchor.prio-mid  { background: var(--prio-mid); }
 .ann-badge.prio-low,  .ann-anchor.prio-low  { background: #607D8B; }
 .ann-anchor.is-more { width: 6px; height: 6px; background: #F0551A; opacity: 0.85; box-shadow: 0 0 0 1.5px #fff; }
 .map-more-note {
@@ -2747,6 +2982,7 @@ header h1 .unofficial-tag {
   cursor: pointer;
   font-family: inherit;
 }
+.map-more-note[hidden] { display: none; }   /* display:flex が hidden 属性を打ち消すので明示する */
 .map-more-note .mm-dot { width: 6px; height: 6px; border-radius: 50%; background: #F0551A; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #F0551A; flex-shrink: 0; }
 .map-more-note .mm-cta { margin-left: auto; color: #C62E00; font-weight: 800; white-space: nowrap; }
 .ann-badge.is-next {
@@ -2877,9 +3113,10 @@ header h1 .unofficial-tag {
 </header>
 
 <div class="tabs" role="tablist" aria-label="メインメニュー">
-  <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-map" onclick="switchTab('map')"><span class="icon ic-map"></span> 配置図</button>
-  <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-route" onclick="switchTab('route')"><span class="icon ic-route"></span> 行く順番</button>
-  <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-shopping" onclick="switchTab('shopping')"><span class="icon ic-list"></span> リスト</button>
+  <!-- 使う順（配置図 ▶ 行く順番 ▶ 精算）。矢印はCSSで描く -->
+  <button class="tab-btn tab-flow active" role="tab" aria-selected="true" aria-controls="tab-map" onclick="switchTab('map')"><span class="icon ic-map"></span> 配置図</button>
+  <button class="tab-btn tab-flow" role="tab" aria-selected="false" aria-controls="tab-route" onclick="switchTab('route')"><span class="icon ic-route"></span> 行く順番</button>
+  <button class="tab-btn tab-flow" role="tab" aria-selected="false" aria-controls="tab-shopping" onclick="switchTab('shopping')"><span class="icon ic-list"></span> 精算</button>
   <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-search" onclick="switchTab('search')"><span class="icon ic-search"></span> 検索</button>
   <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-settings" aria-label="設定" onclick="switchTab('settings')"><span class="icon ic-settings"></span><span class="tab-label-settings">設定</span></button>
 </div>
@@ -2917,7 +3154,7 @@ header h1 .unofficial-tag {
         <button class="errand-primary-btn" style="width:auto;padding:9px 16px" onclick="openErrandRequestFromList()"><span class="icon ic-errand"></span> お使いを依頼する</button>
         <button class="errand-sub-btn" onclick="closeErrandGuide()">この案内を閉じる</button>
       </div>
-      <p class="hint" style="margin-top:6px">閉じても、買い物リストタブの「このリストでお使いを依頼する」から同じ画面を開けます</p>
+      <p class="hint" style="margin-top:6px">閉じても、精算タブの「このリストでお使いを依頼する」から同じ画面を開けます</p>
     </div>
   </div>
 
@@ -2994,6 +3231,11 @@ header h1 .unofficial-tag {
       <button type="button" id="tableNextBtn" class="table-next-btn" onclick="scrollTableToNext()" hidden>↓ 次の場所へ</button>
       <button id="mapNameToggle" class="map-name-toggle" onclick="toggleMapNameMode()">代表者名で表示</button>
     </div>
+    <!-- 並べ方の切り替え：会場の配置どおり／エリア（ブロック）ごとにまとめる -->
+    <div class="table-mode-seg" role="group" aria-label="配置表の並べ方">
+      <button type="button" data-mode="layout" onclick="setMapTableMode('layout')">配置表順</button>
+      <button type="button" data-mode="area" onclick="setMapTableMode('area')">エリア別</button>
+    </div>
     <div class="map-legend" style="margin:0">
       <div class="legend-item"><div class="legend-dot" style="background:#fff8cc;border:1.5px solid #e0c840"></div><span class="icon ic-plan"></span>予定</div>
       <div class="legend-item"><div class="legend-dot" style="background:#ddeeff;border:1.5px solid #4a90d9"></div><span class="icon ic-later"></span>あとで</div>
@@ -3030,10 +3272,7 @@ header h1 .unofficial-tag {
   <!-- サブタブ -->
   <div class="shop-subtabs" id="shop-subtabs">
     <button class="shop-subtab active" data-filter="all" onclick="setShopFilter('all')">全部</button>
-    <button class="shop-subtab" data-filter="plan" onclick="setShopFilter('plan')">行く予定<span class="icon ic-plan"></span></button>
-    <button class="shop-subtab" data-filter="done" onclick="setShopFilter('done')">済み<span class="icon ic-done"></span></button>
     <button class="shop-subtab" data-filter="missed" onclick="setShopFilter('missed')">買えなかった</button>
-    <button class="shop-subtab" data-filter="later" onclick="setShopFilter('later')">あとで<span class="icon ic-later"></span></button>
     <button class="shop-subtab" data-filter="errand" onclick="setShopFilter('errand')">お使い<span class="icon ic-errand"></span></button>
     <button class="shop-subtab" data-filter="unpriced" onclick="setShopFilter('unpriced')">単価未入力<span class="shop-subtab-count" id="subtab-unpriced-count"></span></button>
   </div>
@@ -3042,15 +3281,13 @@ header h1 .unofficial-tag {
 
 <!-- 行く順番タブ -->
 <div id="tab-route" class="tab-content">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-    <div style="font-weight:900;font-size:0.95rem;color:var(--brown)"><span class="icon ic-route"></span> 行く順番</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-      <button class="bulk-btn" id="routeMapToggleBtn" onclick="toggleRouteMap()" style="font-size:0.7rem;padding:4px 10px"><span class="icon ic-map"></span> 配置図を表示</button>
-      <button class="bulk-btn" onclick="autoSortRoute()" style="font-size:0.7rem;padding:4px 10px"><span class="icon ic-map"></span> ブロック順で自動整列</button>
-      <button class="bulk-btn" onclick="sortRouteByPriority()" style="font-size:0.7rem;padding:4px 10px">優先度順に整列</button>
-    </div>
-  </div>
   <div id="route-map-slot" style="display:none;margin-bottom:10px"></div>
+  <!-- 操作ボタンは1列で配置図の下に置く（見出しはタブ名と重複するので出さない） -->
+  <div class="route-tools">
+    <button class="bulk-btn" id="routeMapToggleBtn" onclick="toggleRouteMap()"><span class="icon ic-map"></span> 配置図を表示</button>
+    <button class="bulk-btn" onclick="autoSortRoute()">ブロック順に整列</button>
+    <button class="bulk-btn" onclick="sortRouteByPriority()">優先度順に整列</button>
+  </div>
   <p style="font-size:0.78rem;color:var(--brown-light);margin-bottom:10px">☰ を長押し＆ドラッグで順番を入れ替えられます</p>
   <div id="prio-filter-route" class="prio-filter" hidden></div>
   <div class="route-list" id="route-list"></div>
@@ -3076,7 +3313,7 @@ header h1 .unofficial-tag {
     <h3><span class="icon ic-errand"></span> お使い依頼</h3>
     <p style="font-size:0.82rem;color:var(--brown-light);line-height:1.7;margin-bottom:8px">
       会場に行く人へ「これ買ってきて」を頼めます。<br>
-      買い物リストタブで欲しいものリストを作り「このリストでお使いを依頼する」を押すと、依頼リンクができます。LINEなどで送ってください。<br>
+      精算タブで欲しいものリストを作り「このリストでお使いを依頼する」を押すと、依頼リンクができます。LINEなどで送ってください。<br>
       受け取った人がリンクを開くと、あなたの名前つきでお使いリストに追加されます。
     </p>
     <button class="errand-primary-btn" onclick="openErrandRequest()">お使い依頼をつくる</button>
@@ -4055,7 +4292,7 @@ function circleCardHTML(c) {
   ].filter(Boolean).join('');
 
   const memo = memos[id] || '';
-  const clHTML = checklistHTML(id, isOpen);
+  const clHTML = checklistHTML(id, isOpen, isOpen ? 'plan' : undefined);
   const circleTotals = getCircleTotals(id);
 
   return `<div class="shop-item ${stClass}" id="card-${id}">
@@ -4511,6 +4748,14 @@ function toggleMapNameMode() {
   renderMapLayout();
 }
 
+// 配置表の並べ方：'layout'＝会場の配置どおり、'area'＝エリア（ブロック）ごとにまとめて番号順
+let mapTableMode = localStorage.getItem('skk_maptable') === 'area' ? 'area' : 'layout';
+function setMapTableMode(mode) {
+  mapTableMode = mode === 'area' ? 'area' : 'layout';
+  localStorage.setItem('skk_maptable', mapTableMode);
+  renderMapLayout();
+}
+
 // メインレンダリング
 function renderMapLayout() {
   const area = document.getElementById('venue-inner');
@@ -4634,6 +4879,52 @@ function renderMapLayout() {
       +'<div class="venue-m-header" style="background:'+color+'">'+block+'<br><span style="font-size:0.55rem;opacity:0.85">'+label+'</span></div>'
       +'<div class="venue-m-cells">'+cells+'</div>'
       +'</div>';
+  }
+
+  document.querySelectorAll('.table-mode-seg button').forEach(b => {
+    const on = b.dataset.mode === mapTableMode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  // エリア別はサークル名と代表者名を両方出すので、名前の切り替えボタンは不要
+  const nameToggle = document.getElementById('mapNameToggle');
+  if (nameToggle) nameToggle.hidden = mapTableMode === 'area';
+
+  // ===== エリア別：ブロックごとに1か所へまとめ、番号順に並べる（A・Bのように会場内で分かれているブロックも1つになる）=====
+  if (mapTableMode === 'area') {
+    let areaHtml = '';
+    Object.keys(bmap).sort().forEach(block => {
+      const nums = Object.keys(bmap[block]).map(Number);
+      if (!nums.length) return;
+      const max = Math.max.apply(null, nums);
+      const badge = blockBadge(block);
+      // 3列。1マスにブース番号・サークル名・サークル主名を出す
+      let cells = '';
+      for (let i = 1; i <= max; i++) {
+        const circle = bmap[block][i];
+        const booth = block + '-' + String(i).padStart(2, '0');
+        if (!circle) { cells += '<div class="vcell vcell-empty area-cell"><div class="area-booth">' + booth + '</div></div>'; continue; }
+        const id = circle.id;
+        const st = status[id];
+        const ord = st === 'plan' ? (routeOrder[id] || 0) : 0;
+        const isNext = ord === 1;
+        const cls = (st==='done'?'is-done':st==='later'?'is-later':st==='plan'?'is-plan':'') + (isNext?' is-next':'');
+        const icon = st==='done'?'<span class="icon ic-done"></span>':st==='later'?'<span class="icon ic-later"></span>':(st==='plan'&&!ord)?'<span class="icon ic-plan"></span>':'';
+        const ordHtml = ord ? (isNext ? '<span class="vcell-order is-next">次 1</span>' : '<span class="vcell-order">'+ord+'</span>') : '';
+        cells += '<div class="vcell area-cell '+cls+'" data-id="'+id+'" onclick="showCellDetail(\''+id+'\')">'
+          + ordHtml
+          + '<div class="area-booth">'+id+icon+'</div>'
+          + '<div class="area-name">'+escapeHTML(circle.name)+'</div>'
+          + '<div class="area-rep">'+escapeHTML(circle.rep || '')+'</div>'
+          + '</div>';
+      }
+      areaHtml += '<div class="area-block">'
+        + '<div class="area-block-header" style="background:'+(BLOCK_COLORS[block]||'#888')+'">'+block+' ブロック'+(badge ? ' <span class="venue-area-badge">'+badge+'</span>' : '')+'</div>'
+        + '<div class="area-grid">'+cells+'</div></div>';
+    });
+    area.innerHTML = areaHtml;
+    renderMapPins();
+    return;
   }
 
   let html = '';
@@ -4960,7 +5251,22 @@ function scrollTableToNext() {
 // =====================
 // ステータス管理
 // =====================
+// 「あとで」から行く予定に戻したサークルを、同じ優先度のいちばん下へ入れる
+// （同じ優先度が無ければ、自分より高い優先度のいちばん下。それも無ければ先頭）。
+// 以前は常にリストの末尾に入り、優先度順に並べ直す一手間が必要だった
+function placeReturnedCircle(id) {
+  const rank = x => { const i = PRIO_LEVELS.indexOf(priority[x]); return i < 0 ? PRIO_LEVELS.length : i; };
+  const order = getOrderedPlanCircles().filter(x => x !== id);
+  const r = rank(id);
+  let at = -1;
+  order.forEach((x, i) => { if (rank(x) <= r) at = i; });
+  order.splice(at + 1, 0, id);
+  circleOrder = order;
+  saveCircleOrder();
+}
+
 function setStatus(id, newSt) {
+  const prevSt = status[id];
   if (status[id] === newSt) {
     // 同じステータスを再度押した場合：plan以外はplanに戻す、planは解除
     if (newSt === 'plan') {
@@ -4974,6 +5280,7 @@ function setStatus(id, newSt) {
     status[id] = newSt;
   }
   if (status[id] === 'done') lastDoneId = id;   // 道順の出発点を更新
+  if (prevSt === 'later' && status[id] === 'plan') placeReturnedCircle(id);
   save();
   updateCounts();
   updateCardStatus(id);
@@ -5108,13 +5415,13 @@ function showCellDetail(id) {
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
       <button onclick="togglePlan('${id}');showCellDetail('${id}')" class="btn-plan${isPlan?' active':''}" style="flex:1 1 90px;min-width:0"><span class="icon ic-plan"></span> 行く予定</button>
       <button onclick="toggleLater('${id}');showCellDetail('${id}')" class="btn-plan${isLater?' active':''}" style="flex:1 1 90px;min-width:0;border-color:#7cb3e8"><span class="icon ic-later"></span> あとで</button>
-      <button onclick="toggleCheck('${id}');showCellDetail('${id}')" class="btn-bought${isDone?' active':''}" style="flex:1 1 90px;min-width:0"><span class="icon ic-done"></span> 済み</button>
+      ${isDone ? `<button onclick="toggleCheck('${id}');showCellDetail('${id}')" class="btn-bought active" style="flex:1 1 90px;min-width:0"><span class="icon ic-done"></span> 済み</button>` : ''}
     </div>
     ${prioPickerHTML(id, `showCellDetail('${id}')`)}
     <div style="font-size:0.8rem;font-weight:700;margin-bottom:4px;color:var(--brown)"><span class="icon ic-memo"></span> メモ</div>
     <textarea id="panel-memo-${id}" placeholder="メモを入力..." style="width:100%;border:2px solid var(--warm);border-radius:10px;padding:8px;font-family:inherit;font-size:0.85rem;min-height:70px;outline:none;resize:none" oninput="saveMemo('${id}',this.value)">${escapeHTML(memo)}</textarea>
     ${memoLinksHTML(memo)}
-    ${checklistHTML(id, true)}
+    ${checklistHTML(id, true, 'plan')}
     <div style="margin-top:10px;display:flex;gap:8px">
       <button onclick="jumpToSearchFromMap('${id}')" style="flex:1;padding:8px;border-radius:10px;border:none;background:var(--warm);color:var(--brown);font-weight:700;cursor:pointer;font-family:inherit;font-size:0.82rem"><span class="icon ic-search"></span> 検索で見る</button>
     </div>
@@ -5339,7 +5646,7 @@ function updateShopHeaders(id) {
     if (head) head.textContent = unpricedHeadText();
     // このサークルの未入力が0件になったら「完了」表示にする（一覧からは入力が終わった後の再描画で外れる）
     const cleared = !(checklists[id] || []).some(isUnpricedItem);
-    listEl.querySelectorAll(`[id="card-${id}"]`).forEach(card => card.classList.toggle('unpriced-cleared', cleared));
+    listEl.querySelectorAll(`[id="settle-${id}"]`).forEach(card => card.classList.toggle('unpriced-cleared', cleared));
   } else if (shopFilter === 'errand') {
     const head = document.getElementById('shop-errand-head');
     if (head) head.innerHTML = errandTabHeadHTML();
@@ -5600,7 +5907,9 @@ function renderPurchaseTotals() {
   renderBudgetBar();
 }
 
-function checklistHTML(id, editable) {
+function checklistHTML(id, editable, mode) {
+  if (mode === 'buy') return buyChecklistHTML(id);
+  const planOnly = mode === 'plan';   // 登録用：当日の部品（チェック・一部買えた）を出さない
   const items = checklists[id] || [];
   if (items.length === 0 && !editable) return '';
   let html = '<div class="' + (editable ? 'memo-checklist-area' : 'shop-memo-checklist') + '">';
@@ -5654,32 +5963,43 @@ function checklistHTML(id, editable) {
       </div>${boughtRow}`;
       return;
     }
+    // 編集表示：1段目＝チェック／品名／削除、2段目＝数量（自分｜お使い）、3段目＝単価｜依頼者｜一部買えた。
+    // 2〜3段目は6列グリッドに置いて左右の端をそろえる。3段目は無い部品があれば残りで幅を分け合う
+    const showFrom = errandQty > 0, showPart = !item.done && !planOnly;
+    const cellCount = 1 + (showFrom ? 1 : 0) + (showPart ? 1 : 0);
+    const span = cellCount === 3 ? ' rd-span2' : cellCount === 2 ? ' rd-span3' : ' rd-span6';
     html += `<div class="cl-item ${stClass}${unpriced ? ' unpriced' : ''}" data-cl="${clKey}">
       <div class="cl-item-main">
-        <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklistItem('${id}',${idx})">
-        ${partMark}<input type="text" class="cl-text-input" value="${escapeHTML(item.text)}" maxlength="${REQ_LIMITS.text}" placeholder="品名" aria-label="品名（タップで修正できます）" enterkeyhint="done" onchange="setChecklistItemText('${id}',${idx},this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">${fromChip}
+        ${planOnly ? '' : `<input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklistItem('${id}',${idx})">${partMark}`}<input type="text" class="cl-text-input" value="${escapeHTML(item.text)}" maxlength="${REQ_LIMITS.text}" placeholder="品名" aria-label="品名（タップで修正できます）" enterkeyhint="done" onchange="setChecklistItemText('${id}',${idx},this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}">
         <span class="cl-remove" role="button" aria-label="この品物を削除" onclick="removeChecklistItem('${id}',${idx})">✕</span>
       </div>
-      <div class="cl-item-sub">
-        <span class="cl-qty-group">
-          <span class="cl-qty-label"><span class="icon ic-self"></span>自分</span>
-          <button type="button" class="cl-qty-btn" onclick="adjustChecklistQty('${id}',${idx},'self',-1)">−</button>
+      <div class="rd-grid">
+        <span class="rd-cell rd-step rd-span3">
+          <span class="rd-lab"><span class="icon ic-self"></span>自分</span>
+          <button type="button" class="cl-qty-btn" aria-label="自分用を減らす" onclick="adjustChecklistQty('${id}',${idx},'self',-1)">−</button>
           <span class="cl-qty-num">${selfQty}</span>
-          <button type="button" class="cl-qty-btn" onclick="adjustChecklistQty('${id}',${idx},'self',1)">＋</button>
+          <button type="button" class="cl-qty-btn" aria-label="自分用を増やす" onclick="adjustChecklistQty('${id}',${idx},'self',1)">＋</button>
         </span>
-        <span class="cl-qty-group">
-          <span class="cl-qty-label"><span class="icon ic-errand"></span>お使い</span>
-          <button type="button" class="cl-qty-btn" onclick="adjustChecklistQty('${id}',${idx},'errand',-1)">−</button>
+        <span class="rd-cell rd-step rd-span3">
+          <span class="rd-lab"><span class="icon ic-errand"></span>お使い</span>
+          <button type="button" class="cl-qty-btn" aria-label="お使いを減らす" onclick="adjustChecklistQty('${id}',${idx},'errand',-1)">−</button>
           <span class="cl-qty-num">${errandQty}</span>
-          <button type="button" class="cl-qty-btn" onclick="adjustChecklistQty('${id}',${idx},'errand',1)">＋</button>
+          <button type="button" class="cl-qty-btn" aria-label="お使いを増やす" onclick="adjustChecklistQty('${id}',${idx},'errand',1)">＋</button>
         </span>
-        <span class="cl-price-input">単価¥<input type="number" inputmode="numeric" value="${price||''}" placeholder="未入力" min="0" step="10" enterkeyhint="next" aria-label="単価" onchange="setChecklistItemPrice('${id}',${idx},this.value)" onkeydown="onPriceInputKeydown(event,this)">${unpricedTag}</span>
-        ${errandQty ? `<span class="cl-from-input"><span class="icon ic-errand"></span><input type="text" placeholder="誰に頼まれた？" maxlength="50" value="${escapeHTML(item.from || '')}" onchange="setChecklistItemFrom('${id}',${idx},this.value)"></span>` : ''}
-        ${!item.done ? `<button type="button" class="cl-part-btn${item.partial ? ' active' : ''}" onclick="toggleChecklistPartial('${id}',${idx})">${item.partial ? '一部買えた ✓' : '一部買えた'}</button>` : ''}
+        <label class="rd-cell rd-field rd-price${span}">
+          <span class="rd-lab">単価¥</span>
+          <input type="number" inputmode="numeric" value="${price||''}" placeholder="未入力" min="0" step="10" enterkeyhint="next" aria-label="単価" onchange="setChecklistItemPrice('${id}',${idx},this.value)" onkeydown="onPriceInputKeydown(event,this)">
+        </label>
+        ${showFrom ? `<label class="rd-cell rd-field${span}">
+          <span class="rd-lab"><span class="icon ic-errand"></span></span>
+          <input type="text" placeholder="だれから？" maxlength="50" aria-label="誰に頼まれた？" value="${escapeHTML(item.from || '')}" onchange="setChecklistItemFrom('${id}',${idx},this.value)">
+        </label>` : ''}
+        ${showPart ? `<button type="button" class="rd-cell cl-part-btn${span}${item.partial ? ' active' : ''}" onclick="toggleChecklistPartial('${id}',${idx})">${item.partial ? '一部買えた ✓' : '一部買えた'}</button>` : ''}
       </div>
-      ${boughtRow}
+      ${planOnly ? '' : boughtRow}
     </div>`;
   });
+  if (planOnly) html += planTotalHTML(id);
   if (editable) {
     html += `<div class="add-checklist-row">
       <input type="text" id="cl-input-${id}" placeholder="欲しい頒布物を追加..." enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();addChecklistItem('${id}');}">
@@ -5688,6 +6008,110 @@ function checklistHTML(id, editable) {
   }
   html += '</div>';
   return html;
+}
+
+// 登録用の合計：このサークルの予定額と、全体の予定合計（自分用）／予算
+function planTotalHTML(id) {
+  const t = getCircleTotals(id);
+  const all = getPurchaseTotals();
+  const noPrice = (checklists[id] || []).filter(isUnpricedItem).length;
+  const circle = (t.self + t.errand)
+    ? `<div class="plan-total-row"><span>このサークルの予定</span><b>¥${(t.self + t.errand).toLocaleString()}</b>${t.errand ? `<small>自分 ¥${t.self.toLocaleString()}・お使い ¥${t.errand.toLocaleString()}</small>` : ''}</div>`
+    : '';
+  const over = budget > 0 && all.self > budget;
+  const whole = all.self
+    ? `<div class="plan-total-row sub${over ? ' over' : ''}"><span>全体の予定（自分用）</span><b>¥${all.self.toLocaleString()}</b>${budget > 0 ? `<small>予算 ¥${budget.toLocaleString()}${over ? ' を超えています' : ''}</small>` : ''}</div>`
+    : '';
+  if (!circle && !whole) return '';
+  return `<div class="plan-total">${circle}${whole}${noPrice ? `<div class="plan-total-note">単価未入力 ${noPrice}件は含みません</div>` : ''}</div>`;
+}
+
+// 当日用の欲しいものリスト：チェック・一部買えた・単価の修正・支払い額だけ
+function buyChecklistHTML(id) {
+  const items = checklists[id] || [];
+  let html = '<div class="buy-list">';
+  items.forEach((item, idx) => {
+    const price = item.price || 0;
+    const unpriced = isUnpricedItem(item);
+    const selfQty = item.selfQty || 0, errandQty = item.errandQty || 0;
+    const stt = itemState(item);
+    const b = getBoughtQty(item);
+    const isPartial = stt === 'partial';
+    const stClass = item.done ? 'checked' : isPartial ? 'partial' : '';
+    const bits = [];
+    if (selfQty) bits.push(`<span class="buy-bit"><span class="icon ic-self"></span>自分 ${isPartial ? `${b.self}／${selfQty}` : `×${selfQty}`}</span>`);
+    if (errandQty) bits.push(`<span class="buy-bit errand"><span class="icon ic-errand"></span>${errandFromLabel(item)} ${isPartial ? `${b.errand}／${errandQty}` : `×${errandQty}`}</span>`);
+    html += `<div class="buy-item cl-item ${stClass}${unpriced ? ' unpriced' : ''}" data-cl="${id}:${idx}">
+      <input type="checkbox" class="buy-check" aria-label="買えた" ${item.done ? 'checked' : ''} onchange="toggleChecklistItem('${id}',${idx})">
+      <div class="buy-main">
+        <div class="buy-name">${isPartial ? '<b class="cl-part-mark">△</b> ' : ''}<span data-cl-text>${escapeHTML(item.text)}</span></div>
+        <div class="buy-sub">
+          <span class="cl-price-input buy-price">¥<input type="number" inputmode="numeric" value="${price || ''}" placeholder="単価" min="0" step="10" enterkeyhint="done" aria-label="単価" onchange="setChecklistItemPrice('${id}',${idx},this.value)" onkeydown="onPriceInputKeydown(event,this)"></span>
+          ${bits.join('')}
+        </div>
+      </div>
+      ${(!item.done && (selfQty || errandQty)) ? `<button type="button" class="cl-part-btn${item.partial ? ' active' : ''}" onclick="toggleChecklistPartial('${id}',${idx})">${item.partial ? '一部 ✓' : '一部だけ'}</button>` : ''}
+    </div>`;
+    if (item.partial) html += `<div class="cl-bought-row">
+        <span class="cl-bought-label">買えた数</span>
+        ${selfQty ? `<span class="cl-qty-group">
+          <span class="cl-qty-label"><span class="icon ic-self"></span>自分</span>
+          <button type="button" class="cl-qty-btn" onclick="adjustBoughtQty('${id}',${idx},'self',-1)">−</button>
+          <span class="cl-qty-num">${b.self}／${selfQty}</span>
+          <button type="button" class="cl-qty-btn" onclick="adjustBoughtQty('${id}',${idx},'self',1)">＋</button>
+        </span>` : ''}
+        ${errandQty ? `<span class="cl-qty-group">
+          <span class="cl-qty-label"><span class="icon ic-errand"></span>${errandFromLabel(item)}</span>
+          <button type="button" class="cl-qty-btn" onclick="adjustBoughtQty('${id}',${idx},'errand',-1)">−</button>
+          <span class="cl-qty-num">${b.errand}／${errandQty}</span>
+          <button type="button" class="cl-qty-btn" onclick="adjustBoughtQty('${id}',${idx},'errand',1)">＋</button>
+        </span>` : ''}
+      </div>`;
+  });
+  const t = getCircleTotals(id);
+  const noPrice = items.filter(isUnpricedItem).length;
+  if (items.length) html += `<div class="buy-total"><span>ここで払う金額</span><b>¥${(t.self + t.errand).toLocaleString()}</b>${t.errand ? `<small>自分 ¥${t.self.toLocaleString()}・お使い ¥${t.errand.toLocaleString()}</small>` : ''}${noPrice ? `<small class="warn">単価未入力 ${noPrice}件は含みません</small>` : ''}</div>`;
+  html += `<div class="add-checklist-row">
+      <input type="text" id="cl-input-${id}" placeholder="その場で買うものを追加..." enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();addChecklistItem('${id}');}">
+      <button onclick="addChecklistItem('${id}')">+</button>
+    </div></div>`;
+  return html;
+}
+
+// 精算タブのカード：読むだけの明細（状態ボタン・優先度・メモ編集は置かない）。単価未入力の品だけ単価を入れられる
+function settleCardHTML(c) {
+  const id = c.id;
+  const items = checklists[id] || [];
+  const t = getCircleTotals(id);
+  const st = status[id];
+  const stText = st === 'done' ? '済み' : st === 'later' ? 'あとで' : st === 'plan' ? '行く予定' : '';
+  const rows = items.map((item, idx) => {
+    const price = item.price || 0;
+    const unpriced = isUnpricedItem(item);
+    const selfQty = item.selfQty || 0, errandQty = item.errandQty || 0;
+    const stt = itemState(item);
+    const b = getBoughtQty(item);
+    const mark = stt === 'done' ? '✅' : stt === 'partial' ? '△' : (st === 'done' ? '❌' : '・');
+    const q = [];
+    if (selfQty) q.push(`自分 ${stt === 'partial' ? `${b.self}／${selfQty}` : `×${selfQty}`}`);
+    if (errandQty) q.push(`${errandFromLabel(item)} ${stt === 'partial' ? `${b.errand}／${errandQty}` : `×${errandQty}`}`);
+    const boughtAmt = price * (b.self + b.errand), planAmt = price * (selfQty + errandQty);
+    const money = unpriced
+      ? `<span class="cl-price-input">単価¥<input type="number" inputmode="numeric" value="" placeholder="未入力" min="0" step="10" enterkeyhint="next" aria-label="単価" onchange="setChecklistItemPrice('${id}',${idx},this.value)" onkeydown="onPriceInputKeydown(event,this)"></span>`
+      : `<span class="settle-amt">${stt === 'none' ? `<small>予定</small> ¥${planAmt.toLocaleString()}` : `¥${boughtAmt.toLocaleString()}`}</span>`;
+    return `<div class="settle-row cl-item st-${stt}${unpriced ? ' unpriced' : ''}" data-cl="${id}:${idx}">
+      <span class="settle-mark">${mark}</span>
+      <span class="settle-text"><span data-cl-text>${escapeHTML(item.text)}</span><small>${q.join('・')}${price ? `　@¥${price.toLocaleString()}` : ''}</small></span>
+      ${money}
+    </div>`;
+  }).join('');
+  return `<div class="settle-card" id="settle-${id}">
+    <div class="settle-head" onclick="jumpToMapCell('${id}')">
+      <div class="settle-title"><div class="name">${c.name}</div><div class="sub">${id} ／ ${c.rep}${stText ? ` ・ ${stText}` : ''}</div></div>
+      <div class="settle-sum"><b>¥${(t.boughtSelf + t.boughtErrand).toLocaleString()}</b><small>予定 ¥${(t.self + t.errand).toLocaleString()}</small></div>
+    </div>
+    ${rows}
+  </div>`;
 }
 
 // =====================
@@ -5802,7 +6226,7 @@ function renderShopping() {
   const blockColors = {A:'#FF7A35',B:'#FF6B9D',C:'#4CAF7D',D:'#667eea',E:'#FFB300',F:'#00BCD4',G:'#9C27B0',H:'#FF5722',I:'#795548',J:'#607D8B',K:'#E91E63',L:'#8BC34A',M:'#FF9800',N:'#00897B',O:'#3949AB',P:'#8D6E63',Q:'#EC407A',R:'#7CB342',S:'#5D4037'};
   let list = CIRCLES.filter(c => {
     const st = status[c.id];
-    if (shopFilter === 'all')   return st === 'plan' || st === 'later' || st === 'done';
+    if (shopFilter === 'all')   return (st === 'plan' || st === 'later' || st === 'done') && (checklists[c.id] || []).length > 0;   // 精算は欲しいものを登録したサークルだけ
     if (shopFilter === 'plan')  return st === 'plan';
     if (shopFilter === 'done')  return st === 'done';
     // 買えなかった：済みにしたサークルのうち、まだチェックが付いていない欲しいものが残っているもの
@@ -5851,7 +6275,7 @@ function renderShopping() {
         <p style="font-size:0.75rem;color:var(--brown-light);margin:8px 0 0;line-height:1.7">「済み」にしたサークルで、チェックが付いていない欲しいものがここに出ます</p></div>`;
       return;
     }
-    el.innerHTML = '<div class="empty-state"><div class="emoji"><span class="icon ic-list"></span></div><p>このカテゴリにはまだ何もありません</p></div>';
+    el.innerHTML = '<div class="empty-state"><div class="emoji"><span class="icon ic-list"></span></div><p>まだ精算するものがありません</p><p style="font-size:0.75rem;color:var(--brown-light);margin:8px 0 0;line-height:1.7">配置図でサークルを開いて欲しいものを登録すると、ここに金額が並びます</p></div>';
     return;
   }
 
@@ -5861,7 +6285,7 @@ function renderShopping() {
     const missedCount = list.reduce((n, c) => n + (checklists[c.id] || []).filter(item => !item.done).length, 0);
     list.forEach(c => { openMemos[c.id] = true; });
     missedHeaderHTML = `<div style="font-size:0.78rem;color:var(--brown-light);margin:0 2px 8px;line-height:1.6">
-      「済み」にした ${list.length} サークルに、チェックが付いていない欲しいものが ${missedCount} 品あります。買えていたらチェックを付けてください。</div>`;
+      「済み」にした ${list.length} サークルに、チェックが付いていない欲しいものが ${missedCount} 品あります。買えていた場合は、行く順番タブの済みリストでチェックを付けてください。</div>`;
   }
 
   // お使いタブ：依頼者ごとのサマリー＋報告ボタン
@@ -5915,7 +6339,7 @@ function renderShopping() {
     routeNum++;
 
     items.forEach(c => {
-      html += circleCardHTML(c);
+      html += settleCardHTML(c);
     });
     html += `</div>`;
   });
@@ -5988,8 +6412,11 @@ function renderBudgetBar() {
 let blockRoute = JSON.parse(localStorage.getItem('skk_blockroute') || 'null');
 // デフォルト順
 function getBlockRoute() {
-  if (blockRoute && blockRoute.length > 0) return blockRoute;
-  return ['A','B','C','D','E','F','G','H','I','J','K','L','M'];
+  // 全ブロックを必ず含める。以前は既定が A〜M だけで、N〜S のサークルがブロックに関係なく番号順に混ざっていた。
+  // 並べ替えて保存済みの順番にも N〜S が入っていないことがあるので、足りないブロックは末尾にアルファベット順で足す
+  const all = [...new Set(CIRCLES.map(c => c.block))].sort();
+  const base = (blockRoute && blockRoute.length > 0) ? blockRoute.filter(b => all.includes(b)) : [];
+  return base.concat(all.filter(b => !base.includes(b)));
 }
 function saveBlockRoute() {
   localStorage.setItem('skk_blockroute', JSON.stringify(blockRoute));
@@ -6104,6 +6531,12 @@ function saveCircleOrder() {
   localStorage.setItem('skk_circleorder', JSON.stringify(circleOrder));
 }
 
+// 行く順番カードの見出しに出す「ここで払う金額」
+function routePayHTML(id) {
+  const t = getCircleTotals(id);
+  const sum = t.self + t.errand;
+  return sum ? ` <b class="route-pay">¥${sum.toLocaleString()}</b>` : '';
+}
 function toggleRouteExpand(id) {
   openRouteItems[id] = !openRouteItems[id];
   renderRoute();
@@ -6155,20 +6588,16 @@ function renderRouteLater() {
           <div class="name">${c.name}</div>
           <div class="detail">${id} ／ ${c.rep} ${clSummary}</div>
           ${circleLinksHTML(c) ? `<div class="circle-links route-links">${circleLinksHTML(c)}</div>` : ''}
-          ${(!isExpanded && memo) ? `<div class="route-memo"><span class="icon ic-memo"></span> ${memoHTML(memo)}</div>` : ''}
+          ${memo ? `<div class="route-memo"><span class="icon ic-memo"></span> ${memoHTML(memo)}</div>` : ''}
         </div>
         <div class="route-actions">
-          <button class="route-act-btn undo" onclick="event.stopPropagation();togglePlan('${id}')" title="行く予定に戻す"><span class="icon ic-plan"></span>予定へ</button>
+          <button class="route-act-btn undo" onclick="event.stopPropagation();togglePlan('${id}')" title="行く予定に戻す"><span class="icon ic-plan"></span>予定に戻す</button>
           <button class="route-act-btn done" onclick="event.stopPropagation();toggleCheck('${id}')" title="購入済みにする"><span class="icon ic-done"></span>済み</button>
         </div>
       </div>
-      ${isExpanded ? `<div style="padding:0 12px 10px 12px">
-        <div class="memo-panel open" id="route-later-memo-${id}" style="display:block">
-          <div class="memo-panel-label"><span class="icon ic-memo"></span> メモ</div>
-          <textarea placeholder="メモを入力..." oninput="saveMemo('${id}', this.value)">${escapeHTML(memo)}</textarea>
-          ${checklistHTML(id, true)}
-        </div>
-        <button class="shop-jump-btn" onclick="jumpToMapCell('${id}')" style="margin-top:6px"><span class="icon ic-map"></span> 配置図で見る</button>
+      ${isExpanded ? `<div class="route-buy">
+        ${checklistHTML(id, true, 'buy')}
+        <button class="route-edit-link" onclick="jumpToMapCell('${id}')">数量・依頼者・メモを直す（配置図で開く）›</button>
       </div>` : ''}
     </div>`;
   }).join('');
@@ -6209,19 +6638,15 @@ function renderRouteDone() {
           <div class="name">${c.name}</div>
           <div class="detail">${id} ／ ${c.rep} ${clSummary}</div>
           ${circleLinksHTML(c) ? `<div class="circle-links route-links">${circleLinksHTML(c)}</div>` : ''}
-          ${(!isExpanded && memo) ? `<div class="route-memo"><span class="icon ic-memo"></span> ${memoHTML(memo)}</div>` : ''}
+          ${memo ? `<div class="route-memo"><span class="icon ic-memo"></span> ${memoHTML(memo)}</div>` : ''}
         </div>
         <div class="route-actions">
-          <button class="route-act-btn undo" onclick="event.stopPropagation();togglePlan('${id}')" title="行く予定に戻す"><span class="icon ic-plan"></span>戻す</button>
+          <button class="route-act-btn undo" onclick="event.stopPropagation();togglePlan('${id}')" title="行く予定に戻す"><span class="icon ic-plan"></span>予定に戻す</button>
         </div>
       </div>
-      ${isExpanded ? `<div style="padding:0 12px 10px 12px">
-        <div class="memo-panel open" id="route-done-memo-${id}" style="display:block">
-          <div class="memo-panel-label"><span class="icon ic-memo"></span> メモ</div>
-          <textarea placeholder="メモを入力..." oninput="saveMemo('${id}', this.value)">${escapeHTML(memo)}</textarea>
-          ${checklistHTML(id, true)}
-        </div>
-        <button class="shop-jump-btn" onclick="jumpToMapCell('${id}')" style="margin-top:6px"><span class="icon ic-map"></span> 配置図で見る</button>
+      ${isExpanded ? `<div class="route-buy">
+        ${checklistHTML(id, true, 'buy')}
+        <button class="route-edit-link" onclick="jumpToMapCell('${id}')">数量・依頼者・メモを直す（配置図で開く）›</button>
       </div>` : ''}
     </div>`;
   }).join('');
@@ -6264,17 +6689,17 @@ function renderRoute() {
     const isExpanded = openRouteItems[id];
     const hasMemo = memo || cl.length > 0;
 
-    return `<div class="route-item" data-id="${id}" draggable="true"
+    return `<div class="route-item${priority[id] ? ' prio-' + priority[id] : ''}" data-id="${id}" draggable="true"
       ontouchstart="onRouteTouchStart(event)" ontouchmove="onRouteTouchMove(event)" ontouchend="onRouteTouchEnd(event)"
       ondragstart="onRouteDragStart(event)" ondragover="onRouteDragOver(event)" ondragleave="onRouteDragLeave(event)" ondrop="onRouteDrop(event)" ondragend="onRouteDragEnd(event)">
       <div class="route-item-inner">
         <div class="route-handle">☰</div>
         <div class="route-num${priority[id] ? ' prio-' + priority[id] : ''}">${idx + 1}</div>
         <div class="route-info" onclick="toggleRouteExpand('${id}')" style="cursor:pointer">
-          <div class="name">${c.name} ${prioTagHTML(id)}</div>
-          <div class="detail">${id} ／ ${c.rep} ${clSummary}</div>
+          <div class="name">${c.name}</div>
+          <div class="detail">${id} ／ ${c.rep} ${clSummary}${routePayHTML(id)}</div>
           ${circleLinksHTML(c) ? `<div class="circle-links route-links">${circleLinksHTML(c)}</div>` : ''}
-          ${(!isExpanded && memo) ? `<div class="route-memo"><span class="icon ic-memo"></span> ${memoHTML(memo)}</div>` : ''}
+          ${memo ? `<div class="route-memo"><span class="icon ic-memo"></span> ${memoHTML(memo)}</div>` : ''}
         </div>
         <div class="route-actions">
           <button class="route-act-btn later" onclick="event.stopPropagation();toggleLater('${id}')" title="あとで行く"><span class="icon ic-later"></span>あとで</button>
@@ -6282,14 +6707,9 @@ function renderRoute() {
           <button class="route-act-btn remove" onclick="event.stopPropagation();togglePlan('${id}')" title="リストから除外">✕ 除外</button>
         </div>
       </div>
-      ${isExpanded ? `<div style="padding:0 12px 10px 12px">
-        ${prioPickerHTML(id)}
-        <div class="memo-panel open" id="route-memo-${id}" style="display:block">
-          <div class="memo-panel-label"><span class="icon ic-memo"></span> メモ</div>
-          <textarea placeholder="メモを入力..." oninput="saveMemo('${id}', this.value)">${escapeHTML(memo)}</textarea>
-          ${checklistHTML(id, true)}
-        </div>
-        <button class="shop-jump-btn" onclick="jumpToMapCell('${id}')" style="margin-top:6px"><span class="icon ic-map"></span> 配置図で見る</button>
+      ${isExpanded ? `<div class="route-buy">
+        ${checklistHTML(id, true, 'buy')}
+        <button class="route-edit-link" onclick="jumpToMapCell('${id}')">数量・依頼者・メモを直す（配置図で開く）›</button>
       </div>` : ''}
     </div>`;
   }).join('');
@@ -6468,7 +6888,7 @@ function closeErrandRequest() {
   document.body.style.overflow = '';
 }
 
-// 買い物リストタブの「このリストでお使いを依頼する」：欲しいものリストを流し込んで依頼画面を開く
+// 精算タブの「このリストでお使いを依頼する」：欲しいものリストを流し込んで依頼画面を開く
 function openErrandRequestFromList() {
   openErrandRequest();
   loadReqFromChecklists();
@@ -6521,7 +6941,7 @@ function closeErrandGuide() {
   const el = document.getElementById('errand-guide');
   if (el) el.hidden = true;
   try { localStorage.setItem('skk_errand_guide_closed', '1'); } catch (e) {}
-  showToast('案内を閉じました。買い物リストタブからも依頼できます');
+  showToast('案内を閉じました。精算タブからも依頼できます');
 }
 
 // お使いタブの依頼者カードの開閉状態（画面内のみ）
@@ -6534,7 +6954,7 @@ function toggleErrandCard(name) {
 function jumpToShopCard(id) {
   openMemos[id] = true;
   renderShopping();
-  const card = document.querySelector(`#shopping-list [id="card-${id}"]`);
+  const card = document.querySelector(`#shopping-list [id="settle-${id}"]`);
   if (!card) return;
   card.scrollIntoView({ behavior: 'smooth', block: 'center' });
   card.classList.add('card-flash');
