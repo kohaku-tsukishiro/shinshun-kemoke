@@ -303,11 +303,30 @@ header h1.app-title {
   pointer-events: none;
 }
 .tab-label-settings { display: none; }
+/* 使い方タブの「?」マーク */
+.tab-q { display: inline-flex; align-items: center; justify-content: center; width: 1.25em; height: 1.25em; border-radius: 50%; border: 1.5px solid currentColor; font-size: 0.78em; font-weight: 900; line-height: 1; }
 @media (min-width: 640px) { .tab-label-settings { display: inline; } }
 @media (max-width: 639px) {
   .tabs { padding: 0 6px; gap: 0; }
   .tab-btn { flex: 1 1 auto; padding: 10px 7px; font-size: 0.8rem; }
+  /* タブが6つになったので、スマホ幅では文字だけにして1行に収める（設定は歯車のまま） */
+  .tab-btn .icon:not(.ic-settings), .tab-btn .tab-q { display: none; }
 }
+
+/* ===== 使い方タブ ===== */
+.guide-video[hidden] { display: none; }
+.guide-video-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0C2340; }
+.guide-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.guide-lead { font-size: 0.82rem; color: var(--brown-light); margin-bottom: 10px; }
+.guide-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.guide-steps li { border: 1px solid #D5E3EE; border-radius: 12px; padding: 12px; background: #F8FBFD; }
+.guide-step-title { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 900; color: var(--brown); margin-bottom: 6px; }
+.guide-step-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--brown); color: #fff; font-size: 0.8rem; font-weight: 900; flex-shrink: 0; }
+.guide-steps p { font-size: 0.82rem; line-height: 1.75; color: var(--text); margin: 0 0 8px; }
+.guide-note { font-size: 0.76rem; line-height: 1.7; color: var(--brown-light); margin-top: 12px; }
+.guide-maker-name { font-size: 1rem; font-weight: 900; color: var(--brown); }
+.guide-maker-intro { font-size: 0.82rem; line-height: 1.75; color: var(--text); margin-top: 6px; white-space: pre-line; }
+.guide-maker-intro:empty { display: none; }
 @media (max-width: 359px) {
   .tab-btn { padding: 10px 4px; font-size: 0.72rem; }
 }
@@ -3118,6 +3137,7 @@ header h1 .unofficial-tag {
   <button class="tab-btn tab-flow" role="tab" aria-selected="false" aria-controls="tab-route" onclick="switchTab('route')"><span class="icon ic-route"></span> 行く順番</button>
   <button class="tab-btn tab-flow" role="tab" aria-selected="false" aria-controls="tab-shopping" onclick="switchTab('shopping')"><span class="icon ic-list"></span> 精算</button>
   <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-search" onclick="switchTab('search')"><span class="icon ic-search"></span> 検索</button>
+  <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-guide" onclick="switchTab('guide')"><span class="tab-q" aria-hidden="true">?</span> 使い方</button>
   <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-settings" aria-label="設定" onclick="switchTab('settings')"><span class="icon ic-settings"></span><span class="tab-label-settings">設定</span></button>
 </div>
 
@@ -3233,8 +3253,8 @@ header h1 .unofficial-tag {
     </div>
     <!-- 並べ方の切り替え：会場の配置どおり／エリア（ブロック）ごとにまとめる -->
     <div class="table-mode-seg" role="group" aria-label="配置表の並べ方">
-      <button type="button" data-mode="layout" onclick="setMapTableMode('layout')">配置表順</button>
       <button type="button" data-mode="area" onclick="setMapTableMode('area')">エリア別</button>
+      <button type="button" data-mode="layout" onclick="setMapTableMode('layout')">配置表順</button>
     </div>
     <div class="map-legend" style="margin:0">
       <div class="legend-item"><div class="legend-dot" style="background:#fff8cc;border:1.5px solid #e0c840"></div><span class="icon ic-plan"></span>予定</div>
@@ -3304,6 +3324,51 @@ header h1 .unofficial-tag {
   </div>
   <div id="route-done-section" style="display:none;margin-top:10px">
     <div class="route-list" id="route-done-list"></div>
+  </div>
+</div>
+
+<!-- 使い方タブ：使い方の配信（動画）・3ステップの説明・作った人 -->
+<div id="tab-guide" class="tab-content">
+  <!-- 動画：GUIDE_VIDEO_URL が空の間は出さない。通信を使うので、このタブを開いたときに初めて読み込む -->
+  <div class="api-key-section guide-video" id="guide-video" hidden>
+    <h3>▶ 使い方の配信</h3>
+    <div class="guide-video-frame" id="guide-video-frame"></div>
+    <a class="credit-link" id="guide-video-link" href="#" target="_blank" rel="noopener" style="margin-top:10px">YouTubeで開く</a>
+  </div>
+
+  <div class="api-key-section">
+    <h3>アプリの使い方</h3>
+    <p class="guide-lead">上のタブを左から順に使います。</p>
+    <ol class="guide-steps">
+      <li>
+        <div class="guide-step-title"><span class="guide-step-num">1</span><span class="icon ic-map"></span> 配置図で決める</div>
+        <p>会場マップや配置表のマスをタップして、行きたいサークルを「行く予定」にします。優先度、メモ、欲しいもの（数量・単価・だれに頼まれたか）もここで登録します。サークル名で探すときは「検索」が使えます。</p>
+        <button type="button" class="bulk-btn" onclick="switchTab('map')">配置図を開く</button>
+      </li>
+      <li>
+        <div class="guide-step-title"><span class="guide-step-num">2</span><span class="icon ic-route"></span> 行く順番で並べて、当日はここを見て買う</div>
+        <p>☰ を長押ししてドラッグすると順番を入れ替えられます。「ブロック順に整列」「優先度順に整列」でまとめて並べ替えることもできます。</p>
+        <p>当日はカードをタップして開き、買えたものにチェックを付けます。そのサークルで払う金額も出ます。買い終わったら「済み」、後回しにするなら「あとで」を押します。</p>
+        <button type="button" class="bulk-btn" onclick="switchTab('route')">行く順番を開く</button>
+      </li>
+      <li>
+        <div class="guide-step-title"><span class="guide-step-num">3</span><span class="icon ic-list"></span> 精算で金額を確かめる</div>
+        <p>買えた金額と予定の金額、予算の残りを確かめられます。頼まれたお使いは、頼んだ人ごとの立て替え額が出て、報告文をコピーして送れます。</p>
+        <button type="button" class="bulk-btn" onclick="switchTab('shopping')">精算を開く</button>
+      </li>
+    </ol>
+    <p class="guide-note">入力した内容はこの端末・このブラウザの中だけに保存されます。当日前に一度開いておくと、会場で通信が不安定でも使えます。</p>
+  </div>
+
+  <div class="api-key-section">
+    <h3>作った人</h3>
+    <div class="guide-maker-name">月白コハク</div>
+    <!-- 自己紹介文：ここに文章を入れると表示される（空のままなら何も出ない） -->
+    <p class="guide-maker-intro" id="guide-maker-intro"></p>
+    <div class="credit-links">
+      <a class="credit-link" href="https://tsukishiro-kohaku.com/" target="_blank" rel="noopener"><span class="icon ic-web"></span>月白コハク公式サイト</a>
+      <a class="credit-link" href="https://x.com/Kohaku_Tsuki905" target="_blank" rel="noopener"><span class="credit-x">𝕏</span>Kohaku_Tsuki905</a>
+    </div>
   </div>
 </div>
 
@@ -4178,10 +4243,11 @@ function switchTab(name) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(el => { el.classList.remove('active'); el.setAttribute('aria-selected', 'false'); });
   document.getElementById(`tab-${name}`).classList.add('active');
-  const idx = ['map','route','shopping','search','settings'].indexOf(name);
+  const idx = ['map','route','shopping','search','guide','settings'].indexOf(name);
   const activeBtn = document.querySelectorAll('.tab-btn')[idx];
   activeBtn.classList.add('active');
   activeBtn.setAttribute('aria-selected', 'true');
+  if (name === 'guide') renderGuide();
   if (name === 'shopping') renderShopping();
   if (name === 'route') {
     renderRoute();
@@ -4196,6 +4262,26 @@ function switchTab(name) {
     renderMapLayout();
   }
   updateCounts();
+}
+
+// 使い方タブに載せる配信（YouTube）のURL。空の間は動画の欄を出さない
+// 例: 'https://www.youtube.com/watch?v=XXXXXXXXXXX' ／ 'https://youtu.be/XXXXXXXXXXX' ／ 'https://www.youtube.com/live/XXXXXXXXXXX'
+const GUIDE_VIDEO_URL = '';
+function youtubeIdFromUrl(url) {
+  const m = /(?:youtu\.be\/|[?&]v=|\/live\/|\/embed\/|\/shorts\/)([\w-]{11})/.exec(String(url || ''));
+  return m ? m[1] : '';
+}
+// 動画はタブを開いたときに初めて読み込む（起動のたびに YouTube へ通信しない。会場の混雑対策）
+function renderGuide() {
+  const box = document.getElementById('guide-video');
+  const frame = document.getElementById('guide-video-frame');
+  const link = document.getElementById('guide-video-link');
+  if (!box || !frame) return;
+  const vid = youtubeIdFromUrl(GUIDE_VIDEO_URL);
+  box.hidden = !vid;
+  if (!vid || frame.firstChild) return;
+  if (link) link.href = 'https://www.youtube.com/watch?v=' + vid;
+  frame.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + vid + '" title="使い方の配信" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
 
 // 行く順番タブ内で会場マップカードの表示/非表示を切り替える（表示中は共有DOMを移動して使う）
@@ -4748,8 +4834,8 @@ function toggleMapNameMode() {
   renderMapLayout();
 }
 
-// 配置表の並べ方：'layout'＝会場の配置どおり、'area'＝エリア（ブロック）ごとにまとめて番号順
-let mapTableMode = localStorage.getItem('skk_maptable') === 'area' ? 'area' : 'layout';
+// 配置表の並べ方：'area'＝エリア（ブロック）ごとにまとめて番号順（既定）、'layout'＝会場の配置どおり
+let mapTableMode = localStorage.getItem('skk_maptable') === 'layout' ? 'layout' : 'area';
 function setMapTableMode(mode) {
   mapTableMode = mode === 'area' ? 'area' : 'layout';
   localStorage.setItem('skk_maptable', mapTableMode);
